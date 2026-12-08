@@ -11,7 +11,6 @@ import { Text, View } from "react-native";
 import {
   dshWorkbenchCall,
   dshWorkbenchDebug,
-  dshWorkbenchInfo,
   frameMessage,
   workbenchChannel,
   workbenchPreferences,
@@ -20,12 +19,9 @@ import { workbenchHtml } from "./generated/dsh-workbench.gen.js";
 import { useLabels } from "./labels.js";
 import { NativeWorkflowScreen } from "./native-workflow-screen.js";
 import { WorkflowAction } from "./workflow-action.js";
-import {
-  WorkflowContextSelect,
-  WorkflowPickerStyle,
-  type WorkflowPickerOption,
-} from "./workflow-context-select.js";
+import { WorkflowContextSelect, WorkflowPickerStyle } from "./workflow-context-select.js";
 import { RoutingWorkers } from "./routing-worker.js";
+import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
 
 type ThemeColors = PluginScreenProps["theme"]["colors"];
 type Language = "zh" | "en";
@@ -365,102 +361,10 @@ function StudioFrame({
   );
 }
 
-type WorkbenchInfo = Extract<ReturnType<typeof dshWorkbenchInfo.output.parse>, { ok: true }>;
-
-function projectWorkspaceOptions(
-  workspaces: WorkbenchInfo["workspaces"],
-  active: WorkbenchInfo["workspaces"][number] | undefined,
-): WorkflowPickerOption[] {
-  const ordered = active
-    ? [
-        ...workspaces.filter((item) => item.projectId === active.projectId),
-        ...workspaces.filter((item) => item.projectId !== active.projectId),
-      ]
-    : workspaces;
-  const projectNames = new Map<string, Set<string>>();
-  const workspaceNames = new Map<string, number>();
-  for (const item of ordered) {
-    const projects = projectNames.get(item.projectTitle) ?? new Set();
-    projects.add(item.projectId);
-    projectNames.set(item.projectTitle, projects);
-    const key = JSON.stringify([item.projectId, item.title]);
-    workspaceNames.set(key, (workspaceNames.get(key) ?? 0) + 1);
-  }
-  return ordered.map((item) => {
-    const sameName = (workspaceNames.get(JSON.stringify([item.projectId, item.title])) ?? 0) > 1;
-    const duplicateProjectName = (projectNames.get(item.projectTitle)?.size ?? 0) > 1;
-    const display =
-      item.projectTitle === item.title ? item.title : `${item.projectTitle} / ${item.title}`;
-    return {
-      value: item.id,
-      label: item.title,
-      display,
-      detail: sameName ? item.directory : undefined,
-      group: {
-        id: item.projectId,
-        label: item.projectTitle,
-        detail: duplicateProjectName ? item.projectDirectory : undefined,
-      },
-    };
-  });
-}
-
-function useWorkflowSelection(
-  data: WorkbenchInfo | undefined,
-  params: PluginScreenProps["params"],
-) {
-  const tr = useLabels();
-  const [workspaceId, setWorkspaceId] = useState(params.workspaceId ?? "");
-  const [sessionId, setSessionId] = useState(params.agentId ?? params.sessionId ?? "");
-  const switchWorkspace = useCallback((value: string) => {
-    setWorkspaceId(value);
-    setSessionId("");
-  }, []);
-  const sessionWorkspace = data?.sessions.find((row) => row.id === sessionId)?.workspaceId;
-  const workspace =
-    data?.workspaces.find((row) => row.id === workspaceId) ??
-    data?.workspaces.find((row) => row.id === sessionWorkspace) ??
-    data?.workspaces[0];
-  const workspaceOptions = useMemo(
-    () => projectWorkspaceOptions(data?.workspaces ?? [], workspace),
-    [data?.workspaces, workspace],
-  );
-  const conversations = useMemo(
-    () =>
-      (data?.sessions ?? [])
-        .filter((session) => session.workspaceId === workspace?.id)
-        .map(({ id, title }) => ({ value: id, label: title })),
-    [data, workspace?.id],
-  );
-  const sessionOptions = useMemo(
-    () => [{ value: "", label: tr("No conversation selected") }, ...conversations],
-    [conversations, tr],
-  );
-  return {
-    workspace,
-    workspaceOptions,
-    sessionOptions,
-    conversations,
-    selectedSession: sessionOptions.some(({ value }) => value === sessionId) ? sessionId : "",
-    switchWorkspace,
-    setSessionId,
-  };
-}
-
 function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: PluginScreenProps) {
   const tr = useLabels();
   const language: Language = tr("Workflows") === "工作流" ? "zh" : "en";
-  const readInfo = useRpc(dshWorkbenchInfo);
-  const { data, error, isPending, isFetching, refetch } = useQuery({
-    queryKey: ["visual-workflow", "workbench", host.id],
-    queryFn: async () => {
-      const result = await readInfo({});
-      if (!result.ok) throw new Error(result.message);
-      return result;
-    },
-    refetchInterval: 10000,
-    retry: false,
-  });
+  const { data, error, isPending, isFetching, refetch } = useWorkflowDirectory(host.id);
   const desktopHost = useQuery({
     queryKey: ["visual-workflow", "desktop-daemon", host.id],
     queryFn: localDesktopHost,
@@ -469,11 +373,12 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
   });
   const {
     workspace,
-    workspaceOptions,
+    project,
+    projectOptions,
     sessionOptions,
     conversations,
     selectedSession,
-    switchWorkspace,
+    switchProject,
     setSessionId,
   } = useWorkflowSelection(data, params);
   const openAgent = useCallback(
@@ -506,15 +411,15 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
   if (isPending) return <Loading />;
   return (
     <View style={screen}>
-      {workspace ? (
+      {project ? (
         <View style={toolbarStyle} testID={workflowToolbarID}>
           <WorkflowPickerStyle />
           <WorkflowContextSelect
-            kind="workspace"
-            label={tr("Workspace")}
-            value={workspace.id}
-            options={workspaceOptions}
-            onChange={switchWorkspace}
+            kind="project"
+            label={tr("Project")}
+            value={project.id}
+            options={projectOptions}
+            onChange={switchProject}
             colors={colors}
             compact={layout.compact}
           />
@@ -551,9 +456,9 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
           />
         </View>
       ) : null}
-      {data && !workspace ? (
+      {data && !project ? (
         <View style={pageNotice}>
-          <Text style={noteStyle}>{tr("No workspace available")}</Text>
+          <Text style={noteStyle}>{tr("No project available")}</Text>
         </View>
       ) : null}
       {data ? (
@@ -576,18 +481,15 @@ function BrowserWorkflowScreen({ host, theme, layout, navigation, params }: Plug
 }
 
 export function WorkflowScreen(props: PluginScreenProps) {
+  const key = JSON.stringify([
+    props.host.id,
+    props.params.projectId,
+    props.params.workspaceId,
+    props.params.agentId,
+    props.params.sessionId,
+  ]);
   if (props.layout.platform !== "web" || !HtmlFrame) {
-    return <NativeWorkflowScreen key={props.host.id} {...props} />;
+    return <NativeWorkflowScreen key={key} {...props} />;
   }
-  return (
-    <BrowserWorkflowScreen
-      key={JSON.stringify([
-        props.host.id,
-        props.params.workspaceId,
-        props.params.agentId,
-        props.params.sessionId,
-      ])}
-      {...props}
-    />
-  );
+  return <BrowserWorkflowScreen key={key} {...props} />;
 }

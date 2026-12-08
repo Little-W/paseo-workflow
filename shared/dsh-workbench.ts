@@ -69,6 +69,7 @@ export const dshWorkbenchInfo = defineRpc({
     z.object({
       ok: z.literal(true),
       sessions: z.array(session),
+      projects: z.array(z.object({ id: z.string(), title: z.string(), directory: z.string() })),
       workspaces: z.array(
         z.object({
           id: z.string(),

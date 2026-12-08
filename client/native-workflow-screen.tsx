@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
-import { type PluginScreenProps, usePaseo } from "@getpaseo/plugin/client";
+import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { SettingsSelect } from "@getpaseo/plugin/client/ui";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { Text, View } from "react-native";
 import { useLabels } from "./labels.js";
 import { WorkflowContent } from "./workflow-panel.js";
+import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
 
 const screenStyle = { flex: 1 } as const;
 const pickerStyle = { paddingHorizontal: 16, paddingTop: 12 } as const;
@@ -18,66 +18,67 @@ export function NativeWorkflowScreen({
   theme,
 }: PluginScreenProps) {
   const tr = useLabels();
-  const paseo = usePaseo();
-  const list = useQuery({
-    queryKey: ["workflow-workspaces", host.id],
-    queryFn: () => paseo.workspaces.list(),
-    refetchInterval: 10000,
-  });
-  const [selection, setSelection] = useState<string | undefined>(params.workspaceId);
+  const directory = useWorkflowDirectory(host.id);
+  const {
+    project,
+    workspace,
+    projectOptions,
+    sessionOptions,
+    selectedSession,
+    switchProject,
+    setSessionId,
+  } = useWorkflowSelection(directory.data, params);
   const options = useMemo(
     () =>
-      (list.data?.entries ?? [])
-        .filter(
-          (workspace) =>
-            !workspace.archivingAt && !workspace.background && workspace.workspaceDirectory,
-        )
-        .map(({ id, name, projectDisplayName }) => ({
-          value: id,
-          label:
-            projectDisplayName && projectDisplayName !== name
-              ? `${projectDisplayName} / ${name}`
-              : name,
-        })),
-    [list.data],
+      projectOptions.map(({ value, label, detail }) => ({
+        value,
+        label: detail ? `${label} · ${detail}` : label,
+      })),
+    [projectOptions],
   );
-  const active = options.find((workspace) => workspace.value === selection) ?? options[0];
   const openAgent = useCallback(
     (agentId: string) => navigation?.openAgent({ agentId }),
     [navigation],
   );
   const openTeam = useCallback(
     (agentId: string) => {
-      if (active) openScreen({ screenId: "team", params: { workspaceId: active.value, agentId } });
+      if (workspace)
+        openScreen({ screenId: "team", params: { workspaceId: workspace.id, agentId } });
     },
-    [active, openScreen],
+    [workspace, openScreen],
   );
   const textStyle = useMemo(() => ({ color: theme.colors.foreground, padding: 16 }), [theme]);
   return (
     <View style={screenStyle}>
-      {active ? (
+      {project && workspace ? (
         <>
           <View style={pickerStyle}>
             <SettingsSelect
-              label={tr("Workspace")}
-              value={active.value}
+              label={tr("Project")}
+              value={project.id}
               options={options}
-              onValueChange={setSelection}
+              onValueChange={switchProject}
+            />
+            <SettingsSelect
+              label={tr("Conversation")}
+              value={selectedSession}
+              options={sessionOptions}
+              onValueChange={setSessionId}
             />
           </View>
           <WorkflowContent
             hostId={host.id}
             theme={theme}
             layout={layout}
-            workspaceId={active.value}
+            workspaceId={workspace.id}
             openAgent={navigation ? openAgent : undefined}
             openTeam={openTeam}
           />
         </>
       ) : (
         <Text style={textStyle}>
-          {list.error?.message ??
-            tr(list.isPending ? "Loading workspaces…" : "No workspace available")}
+          {directory.error?.message ??
+            tr(directory.isPending ? "Loading projects…" : "No project available")}
         </Text>
       )}
     </View>

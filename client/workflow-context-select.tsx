@@ -39,7 +39,7 @@ const pickerCss = `
   font-size: 13px;
   line-height: 1.35;
 }
-.vw-context-picker[data-kind="workspace"] { max-width: min(300px, 100%); }
+.vw-context-picker[data-kind="project"] { max-width: min(300px, 100%); }
 .vw-context-picker[data-kind="conversation"] { max-width: min(540px, 100%); }
 .vw-picker-caption { flex: none; white-space: nowrap; font-size: 13px; }
 .vw-picker-button {
@@ -170,7 +170,7 @@ export function WorkflowContextSelect({
   colors,
   compact,
 }: {
-  kind: "workspace" | "conversation";
+  kind: "project" | "conversation";
   label: string;
   value: string;
   options: readonly WorkflowPickerOption[];

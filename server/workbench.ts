@@ -1086,11 +1086,20 @@ export function registerWorkbench(
   server.handle(dshWorkbenchInfo, async (_, { paseo }) => {
     try {
       await connect(paseo);
-      const [workspaceRows, agents] = await Promise.all([
+      const [workspaceRows, agents, projectList] = await Promise.all([
         workspaces(paseo),
         mainConversations(paseo),
+        paseo.projects.list(),
       ]);
       const byId = new Map(workspaceRows.map((row) => [row.id, row]));
+      const projectIds = new Set(workspaceRows.map(({ projectId }) => projectId));
+      const projects = projectList.projects
+        .filter(({ projectId }) => projectIds.has(projectId))
+        .map(({ projectId, projectDisplayName, projectRootPath }) => ({
+          id: projectId,
+          title: projectDisplayName,
+          directory: projectRootPath,
+        }));
       const sessions = agents.flatMap((agent) => {
         const workspace = agent.workspaceId ? byId.get(agent.workspaceId) : undefined;
         if (!workspace) return [];
@@ -1104,7 +1113,7 @@ export function registerWorkbench(
           },
         ];
       });
-      return { ok: true as const, sessions, workspaces: workspaceRows };
+      return { ok: true as const, projects, sessions, workspaces: workspaceRows };
     } catch (error) {
       return failure(error);
     }
