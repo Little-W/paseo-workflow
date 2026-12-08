@@ -2,8 +2,8 @@ import { execFile } from "node:child_process";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
-import type { PaseoAgentHandle } from "@getpaseo/client";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PaseoAgentHandle } from "./paseo-types.js";
 
 function paseoHome() {
   return resolve(process.env.PASEO_HOME || join(homedir(), ".paseo"));

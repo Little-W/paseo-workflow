@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import type { PaseoAgent, PaseoApi } from "@getpaseo/client";
 import {
   defineAgentTool,
   type AgentToolContext,
@@ -8,6 +7,7 @@ import {
 import { z } from "zod";
 import { editTask, teamGraphView, teamView, type Task, type Team } from "../shared/team.js";
 import * as board from "./board.js";
+import type { PaseoAgent, PaseoApi } from "./paseo-types.js";
 import { readProviderChildren } from "./provider-children.js";
 import { TeamStore } from "./store.js";
 import {

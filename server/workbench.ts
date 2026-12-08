@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { PaseoAgent, PaseoAgentConfig, PaseoApi } from "@getpaseo/client";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { z } from "zod";
 import {
@@ -27,6 +26,7 @@ import {
 import { savedToolGroup, workflowToolNames } from "../shared/tool-groups.js";
 import { normalizeLegacyNodes } from "./graph-core/graph/index.js";
 import { compile, normalize, type Plan } from "./graphs.js";
+import type { PaseoAgent, PaseoAgentConfig, PaseoApi } from "./paseo-types.js";
 import { afterSettled } from "./records.js";
 import type { Runner } from "./runner.js";
 import { readSqlite } from "./sqlite.js";

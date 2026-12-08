@@ -1,11 +1,11 @@
+import { z } from "zod";
+import type { Node } from "../shared/workflows.js";
 import type {
   PaseoAgent,
   PaseoAgentConfig,
   PaseoApi,
   PaseoProviderSnapshotResult,
-} from "@getpaseo/client";
-import { z } from "zod";
-import type { Node } from "../shared/workflows.js";
+} from "./paseo-types.js";
 import { readWorkflowPrompt } from "./workflow-prompt.js";
 
 type CatalogEntry = PaseoProviderSnapshotResult["entries"][number];

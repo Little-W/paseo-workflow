@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import type { PaseoAgentConfig, PaseoApi, PaseoAgentHandle } from "@getpaseo/client";
 import type { Edge, Node, Run, Step } from "../shared/workflows.js";
 import { compile, condition, label, type Plan } from "./graphs.js";
+import type { PaseoAgentConfig, PaseoApi, PaseoAgentHandle } from "./paseo-types.js";
 import type { WorkflowStore } from "./workflow-store.js";
 import { teamLabel, workflowLabel, type registerTeam } from "./team.js";
 

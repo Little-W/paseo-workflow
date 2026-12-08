@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import type { PaseoApi } from "@getpaseo/client";
 import { defineAgentTool, type PluginServerContext } from "@getpaseo/plugin/server";
 import { z } from "zod";
 import {
@@ -33,6 +32,7 @@ import { roleToolGroup, savedToolGroup, workflowToolName } from "./shared/tool-g
 import { callerWorkflow, workflowRoleEntries, workflowRunTools } from "./server/workflow-tools.js";
 import { readSqlite } from "./server/sqlite.js";
 import { interruptWorkflowAgent, workflowDataDirectory } from "./server/paseo-host.js";
+import type { PaseoApi } from "./server/paseo-types.js";
 import { TemplateRepository } from "./server/template-repository.js";
 import { WorkflowStore } from "./server/workflow-store.js";
 

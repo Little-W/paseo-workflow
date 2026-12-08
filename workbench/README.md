@@ -10,10 +10,10 @@ node plugins/visual-workflow/workbench/build.mjs ../custom-dsh-plugin/plugins/vi
 
 ## 从 DSH 导入可复用资源
 
-在目标 Paseo 守护进程未运行时执行导入命令。`--source` 指向原版工作流的数据目录，`--paseo-home` 指向目标 Paseo 数据目录。若技能文件位于其他位置，传入 `--skills` 指定其目录。
+在 Paseo 源码仓库根目录执行导入命令，导入时停止目标 Paseo 守护进程。`--source` 指向原版工作流的数据目录，`--paseo-home` 指向目标 Paseo 数据目录。若技能文件位于其他位置，传入 `--skills` 指定其目录。
 
 ```sh
-node --import tsx plugins/visual-workflow/workbench/import-legacy.ts \
+node --conditions=source --import tsx plugins/visual-workflow/workbench/import-legacy.ts \
   --source /path/to/dsh/visual-workflow \
   --paseo-home /path/to/paseo-home
 ```
